@@ -18,7 +18,8 @@
 - [ ] Validate readable names and dedicated information pages
 - [ ] Validate native Cobblemon Pokémon icons and localized species names
 - [ ] Validate experimental Summary origin overlay
-- [ ] PC and Pokédex integrations
+- [ ] Validate experimental PC Shift-hover overlay
+- [ ] Pokédex integration
 - [x] Admin lookup command
 - [ ] Configuration and translations
 

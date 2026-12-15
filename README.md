@@ -22,7 +22,8 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | Server-to-client origin synchronization | Experimental in 0.1.4-alpha |
 | EMI integration | Experimental in 0.1.7-alpha |
 | Summary integration | Experimental in 0.1.8-alpha |
-| PC and Pokédex integration | Planned |
+| PC integration | Experimental in 0.1.9-alpha |
+| Pokédex integration | Planned |
 
 The index reports observed definition sources, not guaranteed original authorship or active override precedence. Code-defined forms and visual asset provenance are not yet resolved.
 
@@ -82,6 +83,10 @@ The experimental plugin adds information-only entries for synchronized species a
 ## Pokémon Summary
 
 Hover over the Pokémon Origin label in the upper-left corner of Cobblemon's Summary screen to see synchronized species and form sources. The overlay follows the selected Pokémon and does not replace Cobblemon widgets. It is hidden until an origin snapshot is available. Layout compatibility and runtime behavior require testing.
+
+## PC integration
+
+Hold Shift while hovering over an occupied box or party slot in Cobblemon's PC to view synchronized species and form sources. The overlay reads existing slot data and does not change storage or Pokémon. Ordinary hovering is unchanged. The integration uses Cobblemon 1.8.4 internal slot fields and requires runtime validation, including overlap with existing Shift tooltips.
 
 ## Development
 
