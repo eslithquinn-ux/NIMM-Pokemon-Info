@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="nimmerland_pokemon_info"
-version="0.1.6-alpha"
+version="0.1.7-alpha"
 displayName="Nimmerland Pokémon Info"
 authors="Nimmerland Development"
 description='''Cobblemon Pokémon species/form provenance and information addon (early development alpha).'''

@@ -71,15 +71,23 @@ public final class PokemonOriginPlugin implements EmiPlugin {
 
     private static final class OriginStack extends EmiStack {
         private final String key, source;
+        private volatile CobblemonVisuals.Visual visual;
+        private volatile boolean resolved;
+        private synchronized CobblemonVisuals.Visual visual() {
+            if (!resolved) { visual = CobblemonVisuals.resolve(key); resolved = true; }
+            return visual;
+        }
         OriginStack(String key, String source) { this.key=key; this.source=source; }
-        @Override public EmiStack copy() { return new OriginStack(key,source); }
+        @Override public EmiStack copy() { var copy = new OriginStack(key,source); copy.visual=visual; copy.resolved=resolved; return copy; }
         @Override public boolean isEmpty() { return false; }
         @Override public DataComponentPatch getComponentChanges() { return DataComponentPatch.EMPTY; }
         @Override public Object getKey() { return getId(); }
         @Override public ResourceLocation getId() {
             return ResourceLocation.fromNamespaceAndPath("nimmerland_pokemon_info","pokemon/"+HexFormat.of().formatHex(key.getBytes(StandardCharsets.UTF_8)));
         }
-        @Override public Component getName() { String[] parts = key.split("#",2);
+        @Override public Component getName() { var v = visual();
+            if (v != null) return v.name();
+            String[] parts = key.split("#",2);
             String species = parts[0].substring(parts[0].indexOf(':')+1);
             return Component.literal(readable(species)+(parts.length>1?" ("+readable(parts[1])+")":"")); }
         @Override public List<Component> getTooltipText() {
@@ -89,6 +97,11 @@ public final class PokemonOriginPlugin implements EmiPlugin {
             return getTooltipText().stream().map(t->ClientTooltipComponent.create(t.getVisualOrderText())).toList();
         }
         @Override public void render(GuiGraphics graphics,int x,int y,float delta,int flags) {
+            var v = visual();
+            if (v != null && !v.icon().isEmpty()) {
+                EmiStack.of(v.icon()).render(graphics,x,y,delta,flags);
+                return;
+            }
             EmiStack.of(key.contains("#") ? Items.ENCHANTED_BOOK : Items.KNOWLEDGE_BOOK).render(graphics,x,y,delta,flags);
         }
     }
