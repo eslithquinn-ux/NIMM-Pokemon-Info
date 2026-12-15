@@ -1,132 +1,68 @@
-# Nimmerland Pokémon Info
+# Nimmerland Pokémon Info 0.2.0-alpha
 
-**Pokémon provenance and information for Cobblemon.**
-
-[![Build](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/actions/workflows/build.yml/badge.svg)](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/actions/workflows/build.yml)
-![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-green)
-![NeoForge](https://img.shields.io/badge/Loader-NeoForge-orange)
-![Status](https://img.shields.io/badge/Status-Alpha-yellow)
-[![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
-
-A standalone addon developed by Nimmerland Development to help players and modpack maintainers identify the resource packs and addons defining Pokémon species and forms.
-
-## Features
-
-| Feature | Status |
-| --- | --- |
-| Offline archive scanner | Available |
-| Server resource-stack index | Compiled in 0.1.1-alpha; runtime testing pending |
-| Operator diagnostics | Available for testing |
-| Jade Pokémon tooltips | Experimental; compiled in 0.1.2-alpha |
-| Human-readable source labels | Implemented in 0.1.3-alpha; validation pending |
-| Server-to-client origin synchronization | Experimental in 0.1.4-alpha |
-| EMI integration | Experimental in 0.1.7-alpha |
-| Summary integration | Experimental in 0.1.8-alpha |
-| PC integration | Experimental in 0.1.9-alpha |
-| Pokédex integration | Experimental in 0.1.10-alpha |
-
-The index reports observed definition sources, not guaranteed original authorship or active override precedence. Code-defined forms and visual asset provenance are not yet resolved.
-
-## Compatibility
-
-| Component | Target | Requirement |
-| --- | --- | --- |
-| Minecraft | 1.21.1 | Required |
-| NeoForge | 21.1.265 | Required |
-| Cobblemon | 1.8.4 | Required |
-| Java | 21 | Required |
-| Jade | 15.11.0 | Optional, experimental |
-| EMI | 1.1.24 | Optional, experimental |
+Shows which server data packs contain observed Pokémon species and form definitions. This alpha still needs [gameplay testing](TESTING.md). See the [technical audit](AUDIT_REPORT.md) for evidence and limits.
 
 ## Installation
 
-1. Download the matching alpha artifact from [GitHub Actions](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/actions).
-2. Extract the mod JAR from the artifact ZIP.
-3. Place the JAR in the mods directory of your test server and client.
-4. For Jade testing, install the matching Jade version on both sides.
-5. Restart and check the server log for the indexed species/form count.
+Use Java 21, Minecraft 1.21.1, NeoForge 21.1.265 and Cobblemon 1.8.4 with its required dependencies. Install the same audited JAR in the test server and client `mods/` folders. Replace the previous alpha even if its filename matches. This branch uses a new optional sync channel.
 
-Alpha builds are intended for test environments. Back up worlds before testing. Dedicated-server operation without Jade and multiplayer tooltip behavior still require validation.
+Jade 15.11.0 is optional. Install it on both sides for entity tooltips. EMI 1.1.24 is optional on the client. No third-party mod is bundled.
 
-## Administration commands
+## What the sources mean
 
-All commands require vanilla permission level 2 or higher.
+The server reads all visible resource stack layers in `data/<namespace>/species/**/*.json` and `species_additions/**/*.json`, including files directly in those folders. Species IDs use the namespace and filename stem. Bare addition targets default to `cobblemon`. Form keys use the case-normalized JSON name after `#`, retaining punctuation. The scanner skips the `pixelmon` namespace like Cobblemon 1.8.4.
 
-| Command | Description |
-| --- | --- |
-| `/pokeorigin status` | Reports the number of indexed species and form keys. |
-| `/pokeorigin lookup <pokemon>` | Lists observed sources for a species or form. |
+A form addition contributes a form source. A moves-only patch never becomes a species definition. Covered layers and definitions for missing targets can appear. An observation does not establish active precedence, authorship, spawning, textures, models, or code-only definitions. Shared and aggregate packs stay unresolved. Explicit single-mod IDs can resolve to installed display names. File packs show their pack names, which are visible to clients.
 
-Examples:
+Operators with permission level 2 can use the following commands.
 
 ```text
 /pokeorigin status
 /pokeorigin lookup lucario
-/pokeorigin lookup cobblemon:lucario
-/pokeorigin lookup noivern#mega
+/pokeorigin lookup cobblemon:charizard#mega-x
+/reload
 ```
 
-Use the actual species namespace and form name for custom Pokémon. Unqualified names default to the cobblemon namespace. The vanilla operator command `/reload` refreshes the resource index.
+Lookup includes raw pack IDs. Reload rebuilds the index. The server sends bounded snapshots to clients advertising the optional channel on login and datapack sync. The client publishes complete snapshots and clears them on logout. The catalog is shared independently of Pokédex progress. Disabling an interface does not restrict access to synchronized information.
 
-## Jade integration
+## Interfaces
 
-Look at a Pokémon to see experimental species and form source lines in Jade. The provider requests server-side index results and displays Unknown when a species cannot be resolved. Form lines appear only when a matching definition was indexed. Recognized mod pack IDs are resolved to installed mod display names. File packs are labeled as datapacks; aggregate or unrecognized packs retain explicit unresolved/raw labels. The admin lookup command includes the original pack IDs. The provider can be toggled in Jade's plugin settings.
+| Interface | Use |
+| --- | --- |
+| Jade | Look at a Pokémon for species and matching form sources. Jade also has its own plugin toggle. |
+| EMI | Search by name, ID or source. Use recipe view for the Pokémon Origin page. Entries are informational. Unresolved icons fall back to books. |
+| Summary | Hover the upper-left Pokémon Origin label for the selected Pokémon. |
+| PC | Hold Shift over an occupied, visible party or box slot. |
+| Pokédex | Hover the upper-left label. Details require the selected form to be sufficiently known on the current tab. |
 
-## Multiplayer synchronization
+Edit `config/nimmerland_pokemon_info-client.toml` after the first client start. Restart after editing so EMI can rebuild its index.
 
-The server sends bounded batches of origin labels to clients supporting the optional network channel during login and datapack synchronization. The client replaces its cached index when the final batch arrives and clears it on disconnect. This cache is intended for future EMI and other client interfaces; the experimental EMI plugin consumes this cache. Network behavior and reload ordering require live testing.
+```toml
+[integrations]
+jade = true
+emi = true
+summary = true
+pc = true
+pokedex = true
 
-## EMI integration
-
-The experimental plugin adds information-only entries for synchronized species and form keys. Search by species ID, form ID or observed source label. Entries use readable identifier-derived names, separate book icons for species and forms, and dedicated Pokémon Origin information pages. Open an entry using EMI's recipe-view action. Version 0.1.7-alpha attempts to render native Cobblemon Pokémon item icons using locally resolved species and form aspects, and uses translated species names. Unresolved entries retain book icons and identifier-derived names. Entries are informational, not obtainable items. Model rendering and custom form resolution require runtime validation. EMI refreshes after a complete origin snapshot arrives using its internal reload manager. Compatibility, search behavior, favorites and reload timing require live testing. Install EMI on the client to enable this feature.
-
-## Pokémon Summary
-
-Hover over the Pokémon Origin label in the upper-left corner of Cobblemon's Summary screen to see synchronized species and form sources. The overlay follows the selected Pokémon and does not replace Cobblemon widgets. It is hidden until an origin snapshot is available. Layout compatibility and runtime behavior require testing.
-
-## PC integration
-
-Hold Shift while hovering over an occupied box or party slot in Cobblemon's PC to view synchronized species and form sources. The overlay reads existing slot data and does not change storage or Pokémon. Ordinary hovering is unchanged. The integration uses Cobblemon 1.8.4 internal slot fields and requires runtime validation, including overlap with existing Shift tooltips.
-
-## Pokédex integration
-
-Hover over the Pokémon Origin label in the upper-left corner of the Pokédex to inspect the selected species and form definition sources. The overlay uses the selected entry's species ID and selected form's display name, with exact index matching only. It does not modify Pokédex progress or unlock entries. Layout, form matching and compatibility with discovery restrictions require runtime validation.
-
-## Development
-
-Build with Java 21:
-
-```bash
-./gradlew build
-python -m unittest discover -s tools/tests -v
+[display]
+speciesOrigin = true
+formOrigin = true
+resourceIdentifiers = false
 ```
 
-On Windows use `gradlew.bat build`. Compiled JARs are written to build/libs. CI runs on pushes, pull requests and manual dispatch.
+Display options affect Jade and the three screens. EMI keeps IDs and source aliases for search. Other Pokémon browsers may add similar-looking entries. Disable only `emi` here to hide this addon's category and entries.
 
-### Offline scanner
+## Build and verification
 
-```bash
-python tools/origin_scan.py Cobblemon.jar addon.jar datapack.zip -o origin-index.json
+```sh
+./gradlew clean build
+python3 -m unittest discover -s tools/tests -v
+python3 tools/origin_scan.py Cobblemon.jar addon.jar datapack.zip -o origin-index.json
 ```
 
-Supply archives in intended low-to-high priority order. Do not commit third-party JARs, private server data or generated indexes.
+Use Java 21 and the checked-in wrapper (`gradlew.bat` on Windows). The build runs `originRegression` without starting a game and writes `build/libs/nimmerland-pokemon-info-0.2.0-alpha.jar`. [GitHub Actions](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/actions) runs on main pushes, pull requests and manual dispatch.
 
-## Support and contributions
+The last command is a separate offline scanner. Supply real archives in low-to-high order. It reads standard JSON, preserves observed layers, records patch targets and aspects, and exits nonzero after writing a report if errors occur. Keep archives, generated indexes and private server data out of Git.
 
-- [Report an issue](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/issues)
-- [Development roadmap](ROADMAP.md)
-- [Build artifacts](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/actions)
-
-Include Minecraft, NeoForge, Cobblemon and addon versions, reproduction steps and relevant sanitized logs when reporting issues.
-
-## License
-
-[MIT](LICENSE). Third-party mods and assets retain their respective licenses. This project is independent of Cobblemon and Jade.
-
-## Client configuration (0.1.11-alpha)
-
-Edit `config/nimmerland_pokemon_info-client.toml` after first client launch. All five integrations are enabled by default. `[integrations]` supports `jade`, `emi`, `summary`, `pc`, `pokedex`. `[display]` supports `speciesOrigin`, `formOrigin` (both true), and `resourceIdentifiers` (false). Display options apply to Jade and Cobblemon overlays; EMI retains its full informational pages and search identifiers. Restart the client after editing, especially for EMI registration. Server indexing and operator commands are unaffected.
-
-## 0.2.0-alpha testing candidate
-
-This build adds bounded snapshot accumulation, rejects incomplete batch sequences, avoids PC reflection work outside Shift-hover, and improves defensive native icon resolution. See [acceptance tests](TESTING.md). No live compatibility or performance claims are made yet.
+[MIT license](LICENSE) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/issues)

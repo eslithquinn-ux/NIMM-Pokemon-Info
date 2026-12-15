@@ -1,28 +1,32 @@
 package com.nimmerland.pokemoninfo;
 
 import java.util.List;
-import java.util.Locale;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.neoforged.fml.ModList;
 
-/** Resolve only explicit mod identifiers; never guess ownership of aggregate packs. */
-public final class SourceLabels {
+final class SourceLabels {
     private SourceLabels() {}
 
-    public static String label(String pack) {
+    static String label(String pack) {
+        return label(pack, id -> ModList.get().getModContainerById(id)
+            .map(mod -> mod.getModInfo().getDisplayName()).orElse(null));
+    }
+
+    static String label(String pack, Function<String, String> displayName) {
         if (pack.equals("vanilla")) return "Minecraft (vanilla)";
-        String id = pack.startsWith("mod/") || pack.startsWith("mod:") ? pack.substring(4) : pack;
-        if (id.matches("[a-z][a-z0-9_]{1,63}")) {
-            var container = ModList.get().getModContainerById(id);
-            if (container.isPresent()) return container.get().getModInfo().getDisplayName();
-        }
         if (pack.startsWith("file/")) return "Datapack: " + pack.substring(5);
-        if (pack.equals("mod_resources")) return "Combined mod resources (source unresolved)";
+        if (pack.equals("mod_resources") || pack.equals("mod_data")) return "Combined mod resources (source unresolved)";
+        if (pack.startsWith("mod/") || pack.startsWith("mod:")) {
+            String id = pack.substring(4);
+            if (id.contains(",")) return pack + " (shared mod pack, source unresolved)";
+            String name = displayName.apply(id);
+            if (name != null) return name;
+        }
         return pack;
     }
 
-    public static String describe(List<String> packs) {
-        return packs.isEmpty() ? "Unknown" : packs.stream()
-            .map(SourceLabels::label).distinct().collect(Collectors.joining(" / "));
+    static String describe(List<String> packs, Function<String, String> labels) {
+        return packs.isEmpty() ? "Unknown" : packs.stream().map(labels).distinct().collect(Collectors.joining(" / "));
     }
 }

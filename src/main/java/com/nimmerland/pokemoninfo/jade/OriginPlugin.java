@@ -1,56 +1,61 @@
 package com.nimmerland.pokemoninfo.jade;
 
-import com.nimmerland.pokemoninfo.OriginIndex;
-import com.nimmerland.pokemoninfo.ClientOptions;
-import com.nimmerland.pokemoninfo.SourceLabels;
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import com.mojang.logging.LogUtils;
+import com.nimmerland.pokemoninfo.*;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.core.registries.BuiltInRegistries;
 import snownee.jade.api.*;
 import snownee.jade.api.config.IPluginConfig;
 
 @WailaPlugin
 public final class OriginPlugin implements IWailaPlugin {
+    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(NimmerlandPokemonInfo.MOD_ID, "origin");
+
     @Override public void register(IWailaCommonRegistration registration) {
-        registration.registerEntityDataProvider(Provider.INSTANCE, Entity.class);
+        registration.registerEntityDataProvider(Data.INSTANCE, PokemonEntity.class);
     }
+
     @Override public void registerClient(IWailaClientRegistration registration) {
-        registration.registerEntityComponent(Provider.INSTANCE, Entity.class);
+        registration.registerEntityComponent(Tooltip.INSTANCE, PokemonEntity.class);
     }
-    enum Provider implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+
+    enum Data implements IServerDataProvider<EntityAccessor> {
         INSTANCE;
-        public ResourceLocation getUid() {
-            return ResourceLocation.fromNamespaceAndPath("nimmerland_pokemon_info", "origin");
+        private boolean warned;
+        public ResourceLocation getUid() { return UID; }
+
+        @Override public boolean shouldRequestData(EntityAccessor accessor) {
+            var options = ClientOptions.current();
+            return options.jade() && (options.species() || options.form() || options.rawIds());
         }
-        private boolean isPokemon(Entity entity) {
-            return BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString().equals("cobblemon:pokemon");
-        }
-        public void appendServerData(CompoundTag data, EntityAccessor accessor) {
-            Entity entity = accessor.getEntity();
-            if (!isPokemon(entity)) return;
+
+        @Override public void appendServerData(CompoundTag data, EntityAccessor accessor) {
+            if (!(accessor.getEntity() instanceof PokemonEntity entity)) return;
             try {
-                Object pokemon = entity.getClass().getMethod("getPokemon").invoke(entity);
-                Object species = pokemon.getClass().getMethod("getSpecies").invoke(pokemon);
-                String key = species.getClass().getMethod("getResourceIdentifier").invoke(species).toString();
-                var sources = OriginIndex.lookup(key);
-                data.putString("npi_species", SourceLabels.describe(sources));
-                data.putString("npi_id",key);
-                Object form = pokemon.getClass().getMethod("getForm").invoke(pokemon);
-                String name = form.getClass().getMethod("getName").invoke(form).toString();
-                var formSources = OriginIndex.lookup(key + "#" + name);
-                if (!formSources.isEmpty()) data.putString("npi_form", SourceLabels.describe(formSources));
-            } catch (ReflectiveOperationException | RuntimeException ignored) {
+                var origin = OriginDisplay.of(entity.getPokemon(), OriginIndex.labels());
+                data.putString("npi_species", OriginSync.limit(origin.species(), 1024));
+                data.putString("npi_id", OriginSync.limit(origin.id(), 512));
+                if (origin.form() != null) data.putString("npi_form", OriginSync.limit(origin.form(), 1024));
+            } catch (RuntimeException | LinkageError failure) {
+                if (!warned) LogUtils.getLogger().warn("Jade could not read Pokémon origin", failure);
+                warned = true;
                 data.putString("npi_species", "Unknown");
             }
         }
-        public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
-            if (!ClientOptions.JADE.get() || !isPokemon(accessor.getEntity())) return;
+    }
+
+    enum Tooltip implements IEntityComponentProvider {
+        INSTANCE;
+        public ResourceLocation getUid() { return UID; }
+
+        @Override public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
+            if (!ClientOptions.current().jade()) return;
             CompoundTag data = accessor.getServerData();
-            if (ClientOptions.SPECIES.get() && data.contains("npi_species")) tooltip.add(Component.translatable("nimmerland_pokemon_info.species_source", data.getString("npi_species")));
-            if (ClientOptions.FORM.get() && data.contains("npi_form")) tooltip.add(Component.translatable("nimmerland_pokemon_info.form_source", data.getString("npi_form")));
-            if (ClientOptions.RAW_IDS.get() && data.contains("npi_id")) tooltip.add(Component.literal(data.getString("npi_id")));
+            if (!data.contains("npi_species")) return;
+            var origin = new OriginDisplay(data.getString("npi_id"), data.getString("npi_species"),
+                data.contains("npi_form") ? data.getString("npi_form") : null);
+            origin.lines().forEach(tooltip::add);
         }
     }
 }
