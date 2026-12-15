@@ -41,9 +41,17 @@ public final class OriginSync {
             context.enqueueWork(()->{
                 if(batch.first()) staging = new HashMap<>();
                 staging.putAll(batch.entries());
-                if(batch.last()) {clientIndex = Map.copyOf(staging); staging = new HashMap<>();}
+                if(batch.last()) {clientIndex = Map.copyOf(staging); staging = new HashMap<>(); refreshEmi();}
             });
         });
+    }
+    private static void refreshEmi() {
+        if (!net.neoforged.fml.ModList.get().isLoaded("emi")) return;
+        try {
+            Class.forName("com.nimmerland.pokemoninfo.emi.EmiRefresh").getMethod("refresh").invoke(null);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            com.mojang.logging.LogUtils.getLogger().warn("Could not refresh optional EMI index",e);
+        }
     }
     public static void send(ServerPlayer player) {
         if (!player.connection.hasChannel(Batch.TYPE)) return;

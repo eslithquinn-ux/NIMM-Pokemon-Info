@@ -47,3 +47,6 @@ repositories {
 dependencies {
     compileOnly 'maven.modrinth:nvQzSEkH:j3kLnyzH'
 }
+
+repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+dependencies { compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1' }

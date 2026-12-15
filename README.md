@@ -20,7 +20,7 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | Jade Pokémon tooltips | Experimental; compiled in 0.1.2-alpha |
 | Human-readable source labels | Implemented in 0.1.3-alpha; validation pending |
 | Server-to-client origin synchronization | Experimental in 0.1.4-alpha |
-| EMI integration | Planned |
+| EMI integration | Experimental in 0.1.5-alpha |
 | Summary, PC and Pokédex integration | Planned |
 
 The index reports observed definition sources, not guaranteed original authorship or active override precedence. Code-defined forms and visual asset provenance are not yet resolved.
@@ -34,7 +34,7 @@ The index reports observed definition sources, not guaranteed original authorshi
 | Cobblemon | 1.8.4 | Required |
 | Java | 21 | Required |
 | Jade | 15.11.0 | Optional, experimental |
-| EMI | 1.1.24 | Planned |
+| EMI | 1.1.24 | Optional, experimental |
 
 ## Installation
 
@@ -72,7 +72,11 @@ Look at a Pokémon to see experimental species and form source lines in Jade. Th
 
 ## Multiplayer synchronization
 
-The server sends bounded batches of origin labels to clients supporting the optional network channel during login and datapack synchronization. The client replaces its cached index when the final batch arrives and clears it on disconnect. This cache is intended for future EMI and other client interfaces; it does not yet add an EMI UI. Network behavior and reload ordering require live testing.
+The server sends bounded batches of origin labels to clients supporting the optional network channel during login and datapack synchronization. The client replaces its cached index when the final batch arrives and clears it on disconnect. This cache is intended for future EMI and other client interfaces; the experimental EMI plugin consumes this cache. Network behavior and reload ordering require live testing.
+
+## EMI integration
+
+The experimental plugin adds information-only entries for synchronized species and form keys. Search by species ID, form ID or observed source label. Entries use a generic knowledge-book icon, not Pokémon models, and do not represent obtainable items. EMI refreshes after a complete origin snapshot arrives using its internal reload manager. Compatibility, search behavior, favorites and reload timing require live testing. Install EMI on the client to enable this feature.
 
 ## Development
 
