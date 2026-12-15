@@ -1,24 +1,39 @@
-# Compiled class file
+# Gradle / IDE / runtime
+.gradle/
+build/
+run/
+run-data/
+out/
+.idea/
+.vscode/
+*.iml
+logs/
+crash-reports/
+*.log
 *.class
 
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
+# Native/private inputs; Gradle wrapper JAR is intentionally tracked
 *.jar
-*.war
-*.nar
-*.ear
+!gradle/wrapper/gradle-wrapper.jar
 *.zip
-*.tar.gz
 *.rar
+*.tar.gz
+*.nbt
+*.mca
+*.db
+*.sqlite
+*.key
+*.pem
+.env
+.env.*
+config/
+world/
+mods/
+resourcepacks/
+datapacks/
+origin-index.json
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/

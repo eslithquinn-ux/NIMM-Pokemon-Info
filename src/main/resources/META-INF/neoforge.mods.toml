@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="nimmerland_pokemon_info"
+version="0.1.0-alpha"
+displayName="Nimmerland Pokémon Info"
+authors="Nimmerland Development"
+description='''Cobblemon Pokémon species/form provenance and information addon (early development alpha).'''
+
+[[dependencies.nimmerland_pokemon_info]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.265,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.nimmerland_pokemon_info]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.nimmerland_pokemon_info]]
+modId="cobblemon"
+type="required"
+versionRange="[1.8.4,)"
+ordering="AFTER"
+side="BOTH"
