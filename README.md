@@ -2,7 +2,15 @@
 
 A standalone NeoForge 1.21.1 Cobblemon addon aiming to identify where Pokémon species and forms come from, including datapacks and addon mods.
 
-**Status: early development / 0.1.0-alpha.** The current compiled JAR only boots the base mod and provides no in-game tooltips, Pokémon listings or provenance lookup yet. The standalone offline scanner is available for analysis, and experimental runtime/Jade source drafts are tracked separately in `prototypes/`. **Do not install this alpha expecting functional EMI/Jade integration.**
+**Status: 0.1.1-alpha development.** Runtime resource indexing and operator-only diagnostic commands are now implemented, pending CI and in-game validation. Jade, EMI and other graphical integrations remain unimplemented.
+
+## Runtime diagnostics
+
+- `/pokeorigin status` reports indexed species/form keys.
+- `/pokeorigin lookup lucario` lists observed species definition packs.
+- `/pokeorigin lookup noivern#mega` lists observed form definition packs.
+
+The index scans resource stacks on server reload and clears on server shutdown. Pack identifiers are observations, not proof of authorship or active form precedence. No global client synchronization yet.
 
 ## Scope
 
