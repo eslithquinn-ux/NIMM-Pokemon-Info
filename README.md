@@ -126,3 +126,7 @@ Include Minecraft, NeoForge, Cobblemon and addon versions, reproduction steps an
 ## Client configuration (0.1.11-alpha)
 
 Edit `config/nimmerland_pokemon_info-client.toml` after first client launch. All five integrations are enabled by default. `[integrations]` supports `jade`, `emi`, `summary`, `pc`, `pokedex`. `[display]` supports `speciesOrigin`, `formOrigin` (both true), and `resourceIdentifiers` (false). Display options apply to Jade and Cobblemon overlays; EMI retains its full informational pages and search identifiers. Restart the client after editing, especially for EMI registration. Server indexing and operator commands are unaffected.
+
+## 0.2.0-alpha testing candidate
+
+This build adds bounded snapshot accumulation, rejects incomplete batch sequences, avoids PC reflection work outside Shift-hover, and improves defensive native icon resolution. See [acceptance tests](TESTING.md). No live compatibility or performance claims are made yet.

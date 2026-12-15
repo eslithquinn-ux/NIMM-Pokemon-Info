@@ -14,8 +14,10 @@ public final class OriginSync {
     private static volatile Map<String,String> clientIndex = Map.of();
     private static Map<String,String> staging = new HashMap<>();
     private static final int MAX_ENTRIES = 128;
+    private static final int MAX_SNAPSHOT = 100_000;
+    private static boolean receiving;
     public static Map<String,String> clientSnapshot() { return clientIndex; }
-    public static void clearClient() { clientIndex = Map.of(); staging = new HashMap<>(); }
+    public static void clearClient() { clientIndex = Map.of(); staging = new HashMap<>(); receiving=false; }
 
     public record Batch(boolean first, boolean last, Map<String,String> entries) implements CustomPacketPayload {
         public static final Type<Batch> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("nimmerland_pokemon_info","origin_batch"));
@@ -39,14 +41,20 @@ public final class OriginSync {
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar("1").optional().playToClient(Batch.TYPE,Batch.CODEC,(batch,context)->{
             context.enqueueWork(()->{
-                if(batch.first()) staging = new HashMap<>();
+                if(batch.first()) { staging = new HashMap<>(); receiving=true; }
+                if(!receiving) return;
+                if(staging.size()+batch.entries().size()>MAX_SNAPSHOT) {
+                    staging.clear(); receiving=false;
+                    com.mojang.logging.LogUtils.getLogger().warn("Discarded oversized Pokémon origin snapshot");
+                    return;
+                }
                 staging.putAll(batch.entries());
-                if(batch.last()) {clientIndex = Map.copyOf(staging); staging = new HashMap<>(); refreshEmi();}
+                if(batch.last()) {clientIndex = Map.copyOf(staging); staging = new HashMap<>(); receiving=false; refreshEmi();}
             });
         });
     }
     private static void refreshEmi() {
-        if (!net.neoforged.fml.ModList.get().isLoaded("emi")) return;
+        if (!net.neoforged.fml.ModList.get().isLoaded("emi") || !ClientOptions.EMI.get()) return;
         try {
             Class.forName("com.nimmerland.pokemoninfo.emi.EmiRefresh").getMethod("refresh").invoke(null);
         } catch (ReflectiveOperationException | LinkageError e) {
@@ -56,6 +64,10 @@ public final class OriginSync {
     public static void send(ServerPlayer player) {
         if (!player.connection.hasChannel(Batch.TYPE)) return;
         var entries = OriginIndex.snapshot().entrySet().stream().filter(e->e.getKey().length()<=512).toList();
+        if(entries.size()>MAX_SNAPSHOT) {
+            com.mojang.logging.LogUtils.getLogger().warn("Origin index exceeds synchronization limit; sending empty snapshot");
+            PacketDistributor.sendToPlayer(player,new Batch(true,true,Map.of())); return;
+        }
         if(entries.isEmpty()) {PacketDistributor.sendToPlayer(player,new Batch(true,true,Map.of()));return;}
         for(int start=0;start<entries.size();start+=MAX_ENTRIES) {
             int end=Math.min(start+MAX_ENTRIES,entries.size());

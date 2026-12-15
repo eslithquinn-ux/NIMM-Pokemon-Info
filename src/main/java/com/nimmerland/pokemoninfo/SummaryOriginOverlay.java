@@ -45,7 +45,7 @@ public final class SummaryOriginOverlay {
             if(event.getMouseX()>=x && event.getMouseX()<x+width && event.getMouseY()>=y && event.getMouseY()<y+font.lineHeight+6) {
                 graphics.renderComponentTooltip(font,lines,event.getMouseX(),event.getMouseY());
             }
-        } catch(ReflectiveOperationException | LinkageError e) {
+        } catch(ReflectiveOperationException | RuntimeException | LinkageError e) {
             unavailable=true;
             com.mojang.logging.LogUtils.getLogger().warn("Summary origin overlay disabled: incompatible Cobblemon API",e);
         }

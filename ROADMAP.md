@@ -33,3 +33,8 @@
 Sources in `prototypes/` are unverified research drafts. They are excluded from the compiled Java source set.
 
 - [ ] Validate client configuration and independent integration toggles in game.
+
+## 0.2.0-alpha
+- [x] Add defensive snapshot and UI changes
+- [x] Document acceptance tests
+- [ ] Execute acceptance tests in a real client and dedicated server

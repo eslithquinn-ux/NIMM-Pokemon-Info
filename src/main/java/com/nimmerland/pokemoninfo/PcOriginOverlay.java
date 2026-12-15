@@ -17,7 +17,7 @@ public final class PcOriginOverlay {
 
     @SubscribeEvent
     public static void render(ScreenEvent.Render.Post event) {
-        if (!ClientOptions.PC.get()) return;
+        if (!ClientOptions.PC.get() || !net.minecraft.client.gui.screens.Screen.hasShiftDown()) return;
         var screen=event.getScreen();
         if (unavailable || !screen.getClass().getName().equals(PC)) return;
         var index=OriginSync.clientSnapshot();
