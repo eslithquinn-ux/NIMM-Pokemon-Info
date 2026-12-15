@@ -1,0 +1,48 @@
+package nimmerland.pokemoninfo;
+
+import com.google.gson.*;
+import java.util.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.Resource;
+import com.cobblemon.mod.common.pokemon.Species;
+import com.cobblemon.mod.common.pokemon.FormData;
+
+/** RESEARCH DRAFT ONLY. Server-side snapshot; pack IDs do not prove authorship. */
+public final class Origins {
+    private static volatile Map<String,List<String>> snapshot = Map.of();
+    public static void reload(ResourceManager manager) {
+        Map<String,LinkedHashSet<String>> found = new HashMap<>();
+        scan(manager,"species",false,found);
+        scan(manager,"species_additions",true,found);
+        Map<String,List<String>> result = new HashMap<>();
+        found.forEach((key,value)->result.put(key,List.copyOf(value)));
+        snapshot = Map.copyOf(result);
+    }
+    private static void add(Map<String,LinkedHashSet<String>> map,String key,String source) {
+        map.computeIfAbsent(key,k->new LinkedHashSet<>()).add(source);
+    }
+    private static void scan(ResourceManager manager,String folder,boolean addition,Map<String,LinkedHashSet<String>> found) {
+        manager.listResourceStacks(folder,id->id.getPath().endsWith(".json")).forEach((id,stack)->{
+            for(Resource resource:stack) {
+                try(var reader=resource.openAsReader()) {
+                    JsonObject obj=JsonParser.parseReader(reader).getAsJsonObject();
+                    String path=id.getPath();
+                    String key=addition?obj.get("target").getAsString():id.getNamespace()+":"+path.substring(path.lastIndexOf('/')+1,path.length()-5);
+                    if(!key.contains(":")) key="cobblemon:"+key;
+                    String source=resource.sourcePackId();
+                    if(!addition) add(found,key,source);
+                    if(obj.has("forms") && obj.get("forms").isJsonArray()) for(JsonElement element:obj.getAsJsonArray("forms")) {
+                        if(element.isJsonObject() && element.getAsJsonObject().has("name")) add(found,key+"#"+normalize(element.getAsJsonObject().get("name").getAsString()),source);
+                    }
+                } catch(Exception ex) {
+                    System.getLogger("nimmerland-pokemon-info").log(System.Logger.Level.WARNING,"Could not index "+id+" from "+resource.sourcePackId(),ex);
+                }
+            }
+        });
+    }
+    private static String normalize(String s){return s.toLowerCase(Locale.ROOT);}
+    public static String species(Species s){return describe(s.getResourceIdentifier().toString());}
+    public static String form(Species s,FormData f){return f==s.getStandardForm()?species(s):describe(s.getResourceIdentifier()+"#"+normalize(f.getName()));}
+    private static String describe(String key){List<String> sources=snapshot.get(key);return sources==null?"Unknown":String.join(" / ",sources);}
+}

@@ -1,0 +1,22 @@
+package nimmerland.pokemoninfo.mixin;
+
+import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import net.minecraft.server.packs.resources.ResourceManager;
+import nimmerland.pokemoninfo.Origins;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** RESEARCH DRAFT ONLY: target descriptor and reload lifecycle need validation. */
+@Mixin(value=PokemonSpecies.class,remap=false)
+public abstract class SpeciesReloadMixin {
+    @Inject(method="reload(Lnet/minecraft/server/packs/resources/ResourceManager;)V",at=@At("RETURN"),remap=false)
+    private void npi$reload(ResourceManager manager,CallbackInfo ci){
+        try {
+            Origins.reload(manager);
+        } catch(RuntimeException e) {
+            System.getLogger("nimmerland-pokemon-info").log(System.Logger.Level.ERROR,"Origin scan failed",e);
+        }
+    }
+}

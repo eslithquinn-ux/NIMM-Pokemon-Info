@@ -1,0 +1,40 @@
+package nimmerland.pokemoninfo.jade;
+
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import nimmerland.pokemoninfo.Origins;
+import snownee.jade.api.*;
+import snownee.jade.api.config.IPluginConfig;
+
+/** RESEARCH DRAFT ONLY: APIs and side separation not validated. */
+@WailaPlugin
+public final class PokemonInfoPlugin implements IWailaPlugin {
+    public void register(IWailaCommonRegistration registration) {
+        registration.registerEntityDataProvider(Provider.INSTANCE,PokemonEntity.class);
+    }
+    public void registerClient(IWailaClientRegistration registration) {
+        registration.registerEntityComponent(Provider.INSTANCE,PokemonEntity.class);
+    }
+    enum Provider implements IEntityComponentProvider, IServerDataProvider<EntityAccessor> {
+        INSTANCE;
+        public ResourceLocation getUid() {
+            return ResourceLocation.fromNamespaceAndPath("nimmerland_pokemon_info","origin");
+        }
+        public void appendServerData(CompoundTag data,EntityAccessor accessor) {
+            if(accessor.getEntity() instanceof PokemonEntity entity) {
+                var pokemon=entity.getPokemon();
+                data.putString("npi_species",Origins.species(pokemon.getSpecies()));
+                data.putString("npi_form",Origins.form(pokemon.getSpecies(),pokemon.getForm()));
+            }
+        }
+        public void appendTooltip(ITooltip tooltip,EntityAccessor accessor,IPluginConfig config) {
+            var data=accessor.getServerData();
+            if(!data.contains("npi_species")) return;
+            String species=data.getString("npi_species"),form=data.getString("npi_form");
+            tooltip.add(Component.literal("Species source: "+species));
+            if(!species.equals(form)) tooltip.add(Component.literal("Form source: "+form));
+        }
+    }
+}
