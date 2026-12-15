@@ -15,7 +15,10 @@ import com.mojang.logging.LogUtils;
 public final class NimmerlandPokemonInfo {
     public static final String MOD_ID = "nimmerland_pokemon_info";
 
-    public NimmerlandPokemonInfo(net.neoforged.bus.api.IEventBus modBus) {
+    public NimmerlandPokemonInfo(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, ClientOptions.SPEC);
+        }
         modBus.addListener(OriginSync::register);
         NeoForge.EVENT_BUS.addListener(this::syncDatapack);
         NeoForge.EVENT_BUS.addListener(this::registerReload);

@@ -17,6 +17,7 @@ public final class PokedexOriginOverlay {
     private static boolean unavailable;
     @SubscribeEvent
     public static void render(ScreenEvent.Render.Post event) {
+        if (!ClientOptions.POKEDEX.get()) return;
         var screen=event.getScreen();
         if (!screen.getClass().getName().equals(POKEDEX) || unavailable) return;
         var index=OriginSync.clientSnapshot();
@@ -37,9 +38,11 @@ public final class PokedexOriginOverlay {
             Object name=form==null?null:displayForm.invoke(form);
             String formName=name==null?"":name.toString().toLowerCase(Locale.ROOT);
             var lines=new ArrayList<Component>();
-            lines.add(Component.translatable("nimmerland_pokemon_info.species_source",index.getOrDefault(key,"Unknown")));
+            if(ClientOptions.SPECIES.get()) lines.add(Component.translatable("nimmerland_pokemon_info.species_source",index.getOrDefault(key,"Unknown")));
             String formSource=index.get(key+"#"+formName);
-            if(formSource!=null) lines.add(Component.translatable("nimmerland_pokemon_info.form_source",formSource));
+            if(ClientOptions.FORM.get() && formSource!=null) lines.add(Component.translatable("nimmerland_pokemon_info.form_source",formSource));
+            if(ClientOptions.RAW_IDS.get()) lines.add(Component.literal(key+(formName.isEmpty()?"":"#"+formName)));
+            if(lines.isEmpty()) return;
             var font=Minecraft.getInstance().font;
             var graphics=event.getGuiGraphics();
             int x=4,y=4;

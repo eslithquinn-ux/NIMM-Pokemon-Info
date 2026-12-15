@@ -1,6 +1,7 @@
 package com.nimmerland.pokemoninfo.jade;
 
 import com.nimmerland.pokemoninfo.OriginIndex;
+import com.nimmerland.pokemoninfo.ClientOptions;
 import com.nimmerland.pokemoninfo.SourceLabels;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -35,6 +36,7 @@ public final class OriginPlugin implements IWailaPlugin {
                 String key = species.getClass().getMethod("getResourceIdentifier").invoke(species).toString();
                 var sources = OriginIndex.lookup(key);
                 data.putString("npi_species", SourceLabels.describe(sources));
+                data.putString("npi_id",key);
                 Object form = pokemon.getClass().getMethod("getForm").invoke(pokemon);
                 String name = form.getClass().getMethod("getName").invoke(form).toString();
                 var formSources = OriginIndex.lookup(key + "#" + name);
@@ -44,10 +46,11 @@ public final class OriginPlugin implements IWailaPlugin {
             }
         }
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
-            if (!isPokemon(accessor.getEntity())) return;
+            if (!ClientOptions.JADE.get() || !isPokemon(accessor.getEntity())) return;
             CompoundTag data = accessor.getServerData();
-            if (data.contains("npi_species")) tooltip.add(Component.translatable("nimmerland_pokemon_info.species_source", data.getString("npi_species")));
-            if (data.contains("npi_form")) tooltip.add(Component.translatable("nimmerland_pokemon_info.form_source", data.getString("npi_form")));
+            if (ClientOptions.SPECIES.get() && data.contains("npi_species")) tooltip.add(Component.translatable("nimmerland_pokemon_info.species_source", data.getString("npi_species")));
+            if (ClientOptions.FORM.get() && data.contains("npi_form")) tooltip.add(Component.translatable("nimmerland_pokemon_info.form_source", data.getString("npi_form")));
+            if (ClientOptions.RAW_IDS.get() && data.contains("npi_id")) tooltip.add(Component.literal(data.getString("npi_id")));
         }
     }
 }

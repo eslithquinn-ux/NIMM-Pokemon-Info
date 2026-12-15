@@ -1,6 +1,7 @@
 package com.nimmerland.pokemoninfo.emi;
 
 import com.nimmerland.pokemoninfo.OriginSync;
+import com.nimmerland.pokemoninfo.ClientOptions;
 import dev.emi.emi.api.EmiEntrypoint;
 import dev.emi.emi.api.EmiPlugin;
 import dev.emi.emi.api.EmiRegistry;
@@ -27,6 +28,7 @@ public final class PokemonOriginPlugin implements EmiPlugin {
         ResourceLocation.fromNamespaceAndPath("nimmerland_pokemon_info","pokemon_origin"),
         EmiStack.of(Items.KNOWLEDGE_BOOK));
     @Override public void register(EmiRegistry registry) {
+        if (!ClientOptions.EMI.get()) return;
         registry.addCategory(CATEGORY);
         OriginSync.clientSnapshot().forEach((key, source) -> {
             var stack = new OriginStack(key, source);

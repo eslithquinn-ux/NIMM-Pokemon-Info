@@ -31,3 +31,5 @@
 - [ ] Release only after real client/server testing
 
 Sources in `prototypes/` are unverified research drafts. They are excluded from the compiled Java source set.
+
+- [ ] Validate client configuration and independent integration toggles in game.

@@ -122,3 +122,7 @@ Include Minecraft, NeoForge, Cobblemon and addon versions, reproduction steps an
 ## License
 
 [MIT](LICENSE). Third-party mods and assets retain their respective licenses. This project is independent of Cobblemon and Jade.
+
+## Client configuration (0.1.11-alpha)
+
+Edit `config/nimmerland_pokemon_info-client.toml` after first client launch. All five integrations are enabled by default. `[integrations]` supports `jade`, `emi`, `summary`, `pc`, `pokedex`. `[display]` supports `speciesOrigin`, `formOrigin` (both true), and `resourceIdentifiers` (false). Display options apply to Jade and Cobblemon overlays; EMI retains its full informational pages and search identifiers. Restart the client after editing, especially for EMI registration. Server indexing and operator commands are unaffected.

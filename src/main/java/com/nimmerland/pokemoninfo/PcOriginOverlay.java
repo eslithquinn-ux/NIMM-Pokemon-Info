@@ -17,6 +17,7 @@ public final class PcOriginOverlay {
 
     @SubscribeEvent
     public static void render(ScreenEvent.Render.Post event) {
+        if (!ClientOptions.PC.get()) return;
         var screen=event.getScreen();
         if (unavailable || !screen.getClass().getName().equals(PC)) return;
         var index=OriginSync.clientSnapshot();
@@ -50,9 +51,11 @@ public final class PcOriginOverlay {
             Object form=target.getClass().getMethod("getForm").invoke(target);
             String formName=form.getClass().getMethod("getName").invoke(form).toString().toLowerCase(Locale.ROOT);
             var lines=new ArrayList<Component>();
-            lines.add(Component.translatable("nimmerland_pokemon_info.species_source",index.getOrDefault(key,"Unknown")));
+            if(ClientOptions.SPECIES.get()) lines.add(Component.translatable("nimmerland_pokemon_info.species_source",index.getOrDefault(key,"Unknown")));
             String formSource=index.get(key+"#"+formName);
-            if(formSource!=null) lines.add(Component.translatable("nimmerland_pokemon_info.form_source",formSource));
+            if(ClientOptions.FORM.get() && formSource!=null) lines.add(Component.translatable("nimmerland_pokemon_info.form_source",formSource));
+            if(ClientOptions.RAW_IDS.get()) lines.add(Component.literal(key+(formName.isEmpty()?"":"#"+formName)));
+            if(lines.isEmpty()) return;
             // Shift is deliberate: avoid replacing ordinary PC hover information.
             if(net.minecraft.client.gui.screens.Screen.hasShiftDown()) {
                 event.getGuiGraphics().renderComponentTooltip(Minecraft.getInstance().font,lines,event.getMouseX(),event.getMouseY());
