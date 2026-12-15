@@ -1,46 +1,43 @@
 package com.nimmerland.pokemoninfo.emi;
 
+import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import com.cobblemon.mod.common.item.PokemonItem;
+import com.mojang.logging.LogUtils;
+import dev.emi.emi.api.stack.EmiStack;
+import java.util.Set;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import java.util.Collection;
-import java.lang.reflect.Modifier;
+import net.minecraft.world.item.Items;
 
-/** Client-only bridge to the verified Cobblemon 1.8.4 item API. */
+/** Render-thread only. Shared by copies of one entry, never by successive EMI indexes. */
 final class CobblemonVisuals {
-    record Visual(Component name, ItemStack icon) {}
-    static Visual resolve(String key) {
-        try {
-            String[] parts = key.split("#",2);
-            var registry = Class.forName("com.cobblemon.mod.common.api.pokemon.PokemonSpecies");
-            var speciesType = Class.forName("com.cobblemon.mod.common.pokemon.Species");
-            var lookup = registry.getMethod("getByIdentifier",ResourceLocation.class);
-            Object receiver = Modifier.isStatic(lookup.getModifiers()) ? null : registry.getField("INSTANCE").get(null);
-            Object species = lookup.invoke(receiver,ResourceLocation.parse(parts[0]));
-            if (species == null) return null;
-            Component name = (Component) speciesType.getMethod("getTranslatedName").invoke(species);
-            Object form = speciesType.getMethod("getStandardForm").invoke(species);
-            if (parts.length > 1) {
-                form = null;
-                for (Object candidate : (Collection<?>) speciesType.getMethod("getForms").invoke(species)) {
-                    String formName = (String) candidate.getClass().getMethod("getName").invoke(candidate);
-                    if (formName.equalsIgnoreCase(parts[1])) {
-                        form = candidate;
-                        name = name.copy().append(" ("+formName+")");
-                        break;
-                    }
-                }
-                if (form == null) return null;
+    private static boolean warned;
+    private EmiStack icon;
+
+    EmiStack icon(String key) {
+        if (icon == null) {
+            try {
+                icon = resolve(key);
+            } catch (RuntimeException | LinkageError failure) {
+                if (!warned) LogUtils.getLogger().warn("Using book icons for unresolved Pokémon items", failure);
+                warned = true;
             }
-            Collection<?> aspects = (Collection<?>) form.getClass().getMethod("getAspects").invoke(form);
-            String[] values = aspects.stream().map(Object::toString).toArray(String[]::new);
-            Class<?> itemType = Class.forName("com.cobblemon.mod.common.item.PokemonItem");
-            Object companion = itemType.getField("Companion").get(null);
-            ItemStack icon = (ItemStack) companion.getClass().getMethod("from",speciesType,String[].class)
-                .invoke(companion,species,values);
-            return new Visual(name,icon);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
-            return null;
+            if (icon == null || icon.isEmpty()) {
+                icon = EmiStack.of(key.contains("#") ? Items.ENCHANTED_BOOK : Items.KNOWLEDGE_BOOK);
+            }
         }
+        return icon;
+    }
+
+    private static EmiStack resolve(String key) {
+        String[] parts = key.split("#", 2);
+        var species = PokemonSpecies.getByIdentifier(ResourceLocation.parse(parts[0]));
+        if (species == null) return null;
+        var form = species.getStandardForm();
+        if (parts.length > 1) {
+            form = species.getForms().stream().filter(f -> f.getName().equalsIgnoreCase(parts[1]))
+                .findFirst().orElse(null);
+            if (form == null || species.getForm(Set.copyOf(form.getAspects())) != form) return null;
+        }
+        return EmiStack.of(PokemonItem.Companion.from(species, form.getAspects().toArray(String[]::new)));
     }
 }

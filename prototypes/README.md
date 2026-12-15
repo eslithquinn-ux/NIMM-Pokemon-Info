@@ -8,4 +8,4 @@ Preserved research drafts from the Nimmerland Pokémon Info milestone-2 prototyp
 
 The `.java.txt` suffix is intentional. **These files are reference-only and excluded from Gradle source compilation.** They should not be renamed into production sources until dependencies, method descriptors, threading, server/client boundary and tests are validated.
 
-The currently compiled JAR only provides a minimal NeoForge bootstrap. EMI integration, authoritative source sync and real in-game origin detection are still pending.
+See the root README and AUDIT_REPORT.md for the current compiled implementation.

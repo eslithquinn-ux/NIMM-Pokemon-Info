@@ -1,47 +1,57 @@
-"""Offline provenance prototype, using only the Python standard library.
-
-Inputs are listed from the caller's low to high priority. Observations do
-not prove true runtime load order or authorship.
-"""
+"""Scan low-to-high priority archives for observed Cobblemon definition sources."""
 import argparse
 import json
 import re
 import zipfile
 from pathlib import Path
 
+RESOURCE = re.compile(r"data/([a-z0-9_.-]+)/(species|species_additions)/([a-z0-9_./-]+)\.json")
+IDENTIFIER = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
+
 
 def scan(paths):
     species, forms, changes, errors = {}, {}, {}, []
     for path in paths:
         source = Path(path).name
-        with zipfile.ZipFile(path) as archive:
-            for entry in sorted(archive.namelist()):
-                match = re.fullmatch(r"data/([^/]+)/(species|species_additions)/(.+)\.json", entry)
-                if not match:
-                    continue
-                namespace, kind, key = match.groups()
-                try:
-                    data = json.loads(archive.read(entry))
-                    if not isinstance(data, dict):
-                        raise ValueError("not a JSON object")
-                    target = data.get("target") if kind == "species_additions" else namespace + ":" + key.rsplit("/", 1)[-1]
-                    if not isinstance(target, str):
-                        raise ValueError("missing target")
-                    if ":" not in target:
-                        target = "cobblemon:" + target
-                    record = {"source": source, "path": entry}
-                    if kind == "species":
-                        species.setdefault(target, []).append(record)
-                    else:
-                        changes.setdefault(target, []).append(record)
-                    for form in data.get("forms") or []:
-                        if not isinstance(form, dict) or not isinstance(form.get("name"), str):
-                            continue
-                        forms.setdefault(target + "#" + form["name"].casefold(), []).append(
-                            dict(record, aspects=form.get("aspects", []))
-                        )
-                except (ValueError, TypeError, KeyError) as exc:
-                    errors.append({"source": source, "path": entry, "error": str(exc)})
+        try:
+            with zipfile.ZipFile(path) as archive:
+                matches = ((entry, RESOURCE.fullmatch(entry.filename)) for entry in archive.infolist())
+                for entry, match in sorted(((e, m) for e, m in matches if m), key=lambda x: x[0].filename):
+                    namespace, kind, key = match.groups()
+                    if namespace == "pixelmon":
+                        continue
+                    record = {"source": source, "path": entry.filename}
+                    try:
+                        data = json.loads(archive.read(entry))
+                        if not isinstance(data, dict):
+                            raise ValueError("not a JSON object")
+                        if kind == "species":
+                            target = namespace + ":" + key.rsplit("/", 1)[-1]
+                        else:
+                            target = data.get("target")
+                            if not isinstance(target, str):
+                                raise ValueError("missing target")
+                            target = target.lower()
+                            if ":" not in target:
+                                target = "cobblemon:" + target
+                        if not IDENTIFIER.fullmatch(target):
+                            raise ValueError("invalid identifier")
+                        entries = data.get("forms", [])
+                        if not isinstance(entries, list):
+                            raise ValueError("forms must be an array")
+                        (species if kind == "species" else changes).setdefault(target, []).append(record)
+                        for form in entries:
+                            name = form.get("name") if isinstance(form, dict) else None
+                            if not isinstance(name, str) or not name.strip() or re.search(r"[\x00-\x1f\x7f-\x9f]", name):
+                                errors.append(dict(record, error="invalid form name"))
+                                continue
+                            forms.setdefault(target + "#" + name.lower(), []).append(
+                                dict(record, aspects=form.get("aspects", []))
+                            )
+                    except (ValueError, KeyError, RuntimeError, OSError, zipfile.BadZipFile) as exc:
+                        errors.append(dict(record, error=str(exc)))
+        except (OSError, zipfile.BadZipFile) as exc:
+            errors.append({"source": source, "error": str(exc)})
 
     def summary(mapping):
         return {
@@ -55,7 +65,7 @@ def scan(paths):
         "forms": summary(forms),
         "species_additions": changes,
         "errors": errors,
-        "warning": "Observations are not verified authorship. Runtime pack order, code-defined forms, models and spawn origins are not yet indexed.",
+        "warning": "Observations cannot establish authorship, active overrides, code-defined forms, models or spawn origins.",
     }
 
 
@@ -67,3 +77,5 @@ if __name__ == "__main__":
     result = scan(args.archives)
     Path(args.output).write_text(json.dumps(result, indent=2, ensure_ascii=False), encoding="utf-8")
     print({key: len(value) for key, value in result.items() if isinstance(value, (dict, list))})
+    if result["errors"]:
+        raise SystemExit(1)

@@ -1,50 +1,87 @@
 package com.nimmerland.pokemoninfo;
 
-import com.google.gson.*;
+import com.mojang.logging.LogUtils;
+import java.io.IOException;
 import java.util.*;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.Resource;
-import com.mojang.logging.LogUtils;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+import org.slf4j.Logger;
 
-public final class OriginIndex {
-    private static volatile Map<String,List<String>> snapshot = Map.of();
-    private OriginIndex() {}
-    public static void clear() { snapshot = Map.of(); }
-    public static Map<String,List<String>> snapshot() { return snapshot; }
-    public static List<String> lookup(String key) {
-        return snapshot.getOrDefault(key.toLowerCase(Locale.ROOT), List.of());
+public final class OriginIndex extends SimplePreparableReloadListener<OriginIndex.Snapshot> {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final Snapshot EMPTY = new Snapshot(Map.of(), Map.of(), List.of());
+    // A later reload listener can still fail after our apply. Only activate a manager
+    // selected by Minecraft. Failed reloads must not keep their managers alive.
+    private static final Map<ResourceManager, Snapshot> pending = Collections.synchronizedMap(new WeakHashMap<>());
+    private static volatile Snapshot current = EMPTY;
+
+    record Snapshot(Map<String, List<String>> packs, Map<String, String> labels,
+                    List<OriginSync.Batch> batches) {}
+
+    static void clear() {
+        pending.clear();
+        current = EMPTY;
     }
-    public static void reload(ResourceManager manager) {
-        Map<String,LinkedHashSet<String>> found = new TreeMap<>();
-        scan(manager,"species",false,found);
-        scan(manager,"species_additions",true,found);
-        Map<String,List<String>> result = new TreeMap<>();
-        found.forEach((key,value)->result.put(key,List.copyOf(value)));
-        snapshot = Collections.unmodifiableMap(result);
-        LogUtils.getLogger().info("Nimmerland Pokémon Info indexed {} species/form keys", result.size());
-    }
-    private static void add(Map<String,LinkedHashSet<String>> map,String key,String source) {
-        map.computeIfAbsent(key.toLowerCase(Locale.ROOT),k->new LinkedHashSet<>()).add(source);
-    }
-    private static void scan(ResourceManager manager,String folder,boolean addition,Map<String,LinkedHashSet<String>> found) {
-        manager.listResourceStacks(folder,id->id.getPath().endsWith(".json")).forEach((id,stack)->{
-            for(Resource resource:stack) {
-                try(var reader=resource.openAsReader()) {
-                    JsonObject obj=JsonParser.parseReader(reader).getAsJsonObject();
-                    String path=id.getPath();
-                    String key=addition?obj.get("target").getAsString():id.getNamespace()+":"+path.substring(path.lastIndexOf('/')+1,path.length()-5);
-                    if(!key.contains(":")) key="cobblemon:"+key;
-                    String source=resource.sourcePackId();
-                    if(!addition) add(found,key,source);
-                    if(obj.has("forms") && obj.get("forms").isJsonArray()) for(JsonElement element:obj.getAsJsonArray("forms")) {
-                        if(element.isJsonObject() && element.getAsJsonObject().has("name")) {
-                            add(found,key+"#"+element.getAsJsonObject().get("name").getAsString(),source);
-                        }
-                    }
-                } catch(Exception ex) {
-                    LogUtils.getLogger().debug("Skipping origin resource {} from {}",id,resource.sourcePackId(),ex);
-                }
-            }
+    static Snapshot snapshot() { return current; }
+    public static Map<String, String> labels() { return current.labels; }
+
+    @Override
+    protected Snapshot prepare(ResourceManager manager, ProfilerFiller profiler) {
+        var found = new TreeMap<String, LinkedHashSet<String>>();
+        scan(manager, "species", false, found);
+        scan(manager, "species_additions", true, found);
+        var packs = new LinkedHashMap<String, List<String>>();
+        var labels = new LinkedHashMap<String, String>();
+        var cache = new HashMap<String, String>();
+        var descriptions = new HashMap<List<String>, String>();
+        found.forEach((key, sources) -> {
+            var ids = List.copyOf(sources);
+            packs.put(key, ids);
+            labels.put(key, descriptions.computeIfAbsent(ids,
+                list -> SourceLabels.describe(list, id -> cache.computeIfAbsent(id, SourceLabels::label))));
         });
+        return new Snapshot(Map.copyOf(packs), Map.copyOf(labels), OriginSync.split(labels));
+    }
+
+    @Override
+    protected void apply(Snapshot prepared, ResourceManager manager, ProfilerFiller profiler) {
+        pending.put(manager, prepared);
+    }
+
+    static void activate(ResourceManager manager) {
+        Snapshot prepared = pending.get(manager);
+        if (prepared == current) return;
+        if (prepared == null) {
+            LOG.warn("No prepared Pokémon origin data for the active resource manager");
+            current = EMPTY;
+            return;
+        }
+        current = prepared;
+        LOG.info("Indexed {} observed Pokémon species/form keys in {} sync batches",
+            prepared.packs.size(), prepared.batches.size());
+    }
+
+    // Keep every observed layer for diagnostics. A species_additions target alone is not a definition.
+    private static void scan(ResourceManager manager, String folder, boolean addition,
+                             Map<String, LinkedHashSet<String>> found) {
+        manager.listResourceStacks(folder, id -> !id.getNamespace().equals("pixelmon") && id.getPath().endsWith(".json"))
+            .forEach((id, stack) -> {
+                for (var resource : stack) {
+                    String source = resource.sourcePackId();
+                    try (var reader = resource.openAsReader()) {
+                        var definition = OriginKeys.parse(id.getNamespace(), id.getPath(), addition, reader);
+                        if (!addition) found.computeIfAbsent(definition.species(), k -> new LinkedHashSet<>()).add(source);
+                        for (String form : definition.forms()) {
+                            found.computeIfAbsent(definition.species() + "#" + form, k -> new LinkedHashSet<>()).add(source);
+                        }
+                        if (definition.invalidForms() != 0) {
+                            LOG.warn("Ignored {} invalid forms in {} from {}", definition.invalidForms(), id, source);
+                        }
+                    } catch (IOException | RuntimeException ex) {
+                        LOG.warn("Skipping origin resource {} from {}: {}", id, source, ex.toString());
+                    }
+                }
+            });
     }
 }

@@ -42,11 +42,43 @@ tasks.named('jar', Jar) {
 }
 
 repositories {
-    maven { url = 'https://api.modrinth.com/maven' }
-}
-dependencies {
-    compileOnly 'maven.modrinth:nvQzSEkH:j3kLnyzH'
+    mavenCentral { content { includeGroup 'org.jetbrains.kotlin' } }
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeGroup 'dev.emi' }
+    }
 }
 
-repositories { maven { url = 'https://maven.terraformersmc.com/releases/' } }
-dependencies { compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1' }
+dependencies {
+    // Cobblemon exposes Kotlin annotations. KotlinForForge supplies these at runtime.
+    compileOnly('org.jetbrains.kotlin:kotlin-stdlib:2.2.20') { transitive = false }
+    compileOnly 'maven.modrinth:MdwFAVRL:xsVHrAsY' // Cobblemon NeoForge 1.8.4
+    compileOnly 'maven.modrinth:nvQzSEkH:j3kLnyzH' // Jade NeoForge 15.11.0
+    compileOnly 'dev.emi:emi-neoforge:1.1.24+1.21.1'
+}
+
+tasks.named('jar') {
+    from('LICENSE') { into 'META-INF' }
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+// A plain Java harness exercises codecs and reads dependency bytecode without starting a game.
+sourceSets {
+    regression {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += compileClasspath + sourceSets.main.runtimeClasspath
+    }
+}
+def regression = tasks.register('originRegression', JavaExec) {
+    dependsOn regressionClasses
+    classpath = sourceSets.regression.runtimeClasspath
+    mainClass = 'com.nimmerland.pokemoninfo.OriginRegression'
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    workingDir = layout.buildDirectory.get().asFile
+}
+tasks.named('check') { dependsOn regression }

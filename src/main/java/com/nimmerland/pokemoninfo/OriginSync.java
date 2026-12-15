@@ -1,7 +1,9 @@
 package com.nimmerland.pokemoninfo;
 
+import com.mojang.logging.LogUtils;
 import java.util.*;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import java.util.concurrent.atomic.AtomicLong;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
@@ -11,74 +13,155 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class OriginSync {
     private OriginSync() {}
-    private static volatile Map<String,String> clientIndex = Map.of();
-    private static Map<String,String> staging = new HashMap<>();
-    private static final int MAX_ENTRIES = 128;
-    private static final int MAX_SNAPSHOT = 100_000;
-    private static boolean receiving;
-    public static Map<String,String> clientSnapshot() { return clientIndex; }
-    public static void clearClient() { clientIndex = Map.of(); staging = new HashMap<>(); receiving=false; }
 
-    public record Batch(boolean first, boolean last, Map<String,String> entries) implements CustomPacketPayload {
-        public static final Type<Batch> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath("nimmerland_pokemon_info","origin_batch"));
-        public static final StreamCodec<RegistryFriendlyByteBuf,Batch> CODEC = new StreamCodec<>() {
-            public Batch decode(RegistryFriendlyByteBuf buf) {
-                boolean first = buf.readBoolean(), last = buf.readBoolean();
-                int size = buf.readVarInt();
-                if (size < 0 || size > MAX_ENTRIES) throw new IllegalArgumentException("Invalid origin batch size");
-                Map<String,String> entries = new HashMap<>();
-                for (int i=0;i<size;i++) entries.put(buf.readUtf(512),buf.readUtf(1024));
-                return new Batch(first,last,entries);
+    // At most 128 * (3 * (512 + 1024) + 4) + 18 bytes, below 1 MiB.
+    static final int PAGE = 128, MAX_KEYS = 100_000, MAX_KEY = 512, MAX_LABEL = 1024;
+    static final int MAX_CHARS = 4 * 1024 * 1024;
+    private static final AtomicLong GENERATION = new AtomicLong();
+    private static final Receiver CLIENT = new Receiver();
+
+    public static Map<String, String> clientSnapshot() { return CLIENT.snapshot(); }
+    static void clearClient() { CLIENT.reset(); }
+
+    public static String limit(String value, int max) {
+        if (value.length() <= max) return value;
+        int end = max - 3;
+        if (Character.isHighSurrogate(value.charAt(end - 1))) end--;
+        return value.substring(0, end) + "...";
+    }
+
+    /** Constructed once per resource reload, shared by every connection. */
+    static List<Batch> split(Map<String, String> labels) {
+        long generation = GENERATION.incrementAndGet();
+        var result = new ArrayList<Batch>();
+        var page = new LinkedHashMap<String, String>();
+        int total = 0, chars = 0, offset = 0, shortened = 0;
+        for (String key : labels.keySet()) {
+            if (key.length() <= MAX_KEY && OriginKeys.valid(key)) total++;
+        }
+        if (total != labels.size()) {
+            LogUtils.getLogger().warn("Skipped {} malformed or overlong sync keys", labels.size() - total);
+        }
+        for (var entry : labels.entrySet()) {
+            String key = entry.getKey();
+            if (total != labels.size() && (key.length() > MAX_KEY || !OriginKeys.valid(key))) continue;
+            String label = limit(entry.getValue(), MAX_LABEL);
+            if (label.length() != entry.getValue().length()) shortened++;
+            chars += key.length() + label.length();
+            if (total > MAX_KEYS || chars > MAX_CHARS) {
+                LogUtils.getLogger().warn("Origin sync limits exceeded, sending empty snapshot ({} keys)", total);
+                return List.of(new Batch(generation, 0, 0, Map.of()));
             }
-            public void encode(RegistryFriendlyByteBuf buf,Batch batch) {
-                buf.writeBoolean(batch.first()); buf.writeBoolean(batch.last());
-                buf.writeVarInt(batch.entries().size());
-                batch.entries().forEach((key,value)->{buf.writeUtf(key,512);buf.writeUtf(value,1024);});
+            page.put(key, label);
+            if (page.size() == PAGE) {
+                result.add(new Batch(generation, offset, total, page));
+                offset += PAGE;
+                page.clear();
+            }
+        }
+        if (shortened > 0) LogUtils.getLogger().warn("Shortened {} long origin labels for sync", shortened);
+        if (!page.isEmpty() || total == 0) result.add(new Batch(generation, offset, total, page));
+        return List.copyOf(result);
+    }
+
+    record Batch(long generation, int offset, int total, Map<String, String> entries) implements CustomPacketPayload {
+        static final Type<Batch> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(
+            NimmerlandPokemonInfo.MOD_ID, "origin_batch_v2"));
+
+        Batch {
+            validate(offset, total, entries.size());
+            entries = Map.copyOf(entries);
+        }
+
+        private static void validate(int offset, int total, int size) {
+            if (total < 0 || total > MAX_KEYS || offset < 0 || offset % PAGE != 0
+                || offset > total || (offset == total && total != 0) || size != Math.min(PAGE, total - offset)) {
+                throw new IllegalArgumentException("Invalid origin batch bounds");
+            }
+        }
+
+        static final StreamCodec<FriendlyByteBuf, Batch> CODEC = new StreamCodec<>() {
+            public Batch decode(FriendlyByteBuf buf) {
+                long generation = buf.readLong();
+                int offset = buf.readVarInt(), total = buf.readVarInt(), size = buf.readVarInt();
+                validate(offset, total, size);
+                var entries = new HashMap<String, String>();
+                for (int i = 0; i < size; i++) {
+                    String key = buf.readUtf(MAX_KEY);
+                    if (!OriginKeys.valid(key) || entries.put(key, buf.readUtf(MAX_LABEL)) != null) {
+                        throw new IllegalArgumentException("Invalid or duplicate origin key");
+                    }
+                }
+                return new Batch(generation, offset, total, entries);
+            }
+
+            public void encode(FriendlyByteBuf buf, Batch batch) {
+                buf.writeLong(batch.generation);
+                buf.writeVarInt(batch.offset);
+                buf.writeVarInt(batch.total);
+                buf.writeVarInt(batch.entries.size());
+                batch.entries.forEach((key, value) -> {
+                    buf.writeUtf(key, MAX_KEY);
+                    buf.writeUtf(value, MAX_LABEL);
+                });
             }
         };
+
         @Override public Type<Batch> type() { return TYPE; }
     }
-    public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").optional().playToClient(Batch.TYPE,Batch.CODEC,(batch,context)->{
-            context.enqueueWork(()->{
-                if(batch.first()) { staging = new HashMap<>(); receiving=true; }
-                if(!receiving) return;
-                if(staging.size()+batch.entries().size()>MAX_SNAPSHOT) {
-                    staging.clear(); receiving=false;
-                    com.mojang.logging.LogUtils.getLogger().warn("Discarded oversized Pokémon origin snapshot");
-                    return;
+
+    /** Only the client main thread mutates staging. EMI workers only see immutable snapshots. */
+    static final class Receiver {
+        private volatile Map<String, String> published = Map.of();
+        private Map<String, String> staging;
+        private long generation;
+        private int total, chars;
+
+        Map<String, String> snapshot() { return published; }
+
+        void reset() {
+            staging = null;
+            published = Map.of();
+        }
+
+        boolean receive(Batch batch) {
+            if (batch.offset == 0) {
+                generation = batch.generation;
+                total = batch.total;
+                chars = 0;
+                staging = new HashMap<>();
+            }
+            if (staging == null || generation != batch.generation || total != batch.total || staging.size() != batch.offset) {
+                staging = null;
+                return false;
+            }
+            for (var entry : batch.entries.entrySet()) {
+                chars += entry.getKey().length() + entry.getValue().length();
+                if (chars > MAX_CHARS || staging.putIfAbsent(entry.getKey(), entry.getValue()) != null) {
+                    staging = null;
+                    return false;
                 }
-                staging.putAll(batch.entries());
-                if(batch.last()) {clientIndex = Map.copyOf(staging); staging = new HashMap<>(); receiving=false; refreshEmi();}
-            });
+            }
+            if (staging.size() == total) {
+                published = Map.copyOf(staging);
+                staging = null;
+            }
+            return true;
+        }
+    }
+
+    static void register(RegisterPayloadHandlersEvent event) {
+        // NeoForge's default MAIN handler already enqueues. Complete before the following recipe update.
+        event.registrar("2").optional().playToClient(Batch.TYPE, Batch.CODEC, (batch, context) -> {
+            if (context.listener().isAcceptingMessages() && !CLIENT.receive(batch)) {
+                LogUtils.getLogger().warn("Discarded inconsistent origin snapshot at offset {}", batch.offset);
+            }
         });
     }
-    private static void refreshEmi() {
-        if (!net.neoforged.fml.ModList.get().isLoaded("emi") || !ClientOptions.EMI.get()) return;
-        try {
-            Class.forName("com.nimmerland.pokemoninfo.emi.EmiRefresh").getMethod("refresh").invoke(null);
-        } catch (ReflectiveOperationException | LinkageError e) {
-            com.mojang.logging.LogUtils.getLogger().warn("Could not refresh optional EMI index",e);
-        }
-    }
-    public static void send(ServerPlayer player) {
-        if (!player.connection.hasChannel(Batch.TYPE)) return;
-        var entries = OriginIndex.snapshot().entrySet().stream().filter(e->e.getKey().length()<=512).toList();
-        if(entries.size()>MAX_SNAPSHOT) {
-            com.mojang.logging.LogUtils.getLogger().warn("Origin index exceeds synchronization limit; sending empty snapshot");
-            PacketDistributor.sendToPlayer(player,new Batch(true,true,Map.of())); return;
-        }
-        if(entries.isEmpty()) {PacketDistributor.sendToPlayer(player,new Batch(true,true,Map.of()));return;}
-        for(int start=0;start<entries.size();start+=MAX_ENTRIES) {
-            int end=Math.min(start+MAX_ENTRIES,entries.size());
-            Map<String,String> batch=new LinkedHashMap<>();
-            for(int i=start;i<end;i++) {
-                var e=entries.get(i);
-                String label=SourceLabels.describe(e.getValue());
-                if(label.length()>1024) label=label.substring(0,1021)+"...";
-                batch.put(e.getKey(),label);
-            }
-            PacketDistributor.sendToPlayer(player,new Batch(start==0,end==entries.size(),batch));
+
+    static void send(ServerPlayer player) {
+        if (player.connection.hasChannel(Batch.TYPE)) {
+            for (var batch : OriginIndex.snapshot().batches()) PacketDistributor.sendToPlayer(player, batch);
         }
     }
 }
