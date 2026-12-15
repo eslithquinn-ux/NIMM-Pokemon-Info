@@ -20,7 +20,7 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | Jade Pokémon tooltips | Experimental; compiled in 0.1.2-alpha |
 | Human-readable source labels | Implemented in 0.1.3-alpha; validation pending |
 | Server-to-client origin synchronization | Experimental in 0.1.4-alpha |
-| EMI integration | Experimental in 0.1.5-alpha |
+| EMI integration | Experimental in 0.1.6-alpha |
 | Summary, PC and Pokédex integration | Planned |
 
 The index reports observed definition sources, not guaranteed original authorship or active override precedence. Code-defined forms and visual asset provenance are not yet resolved.
@@ -76,7 +76,7 @@ The server sends bounded batches of origin labels to clients supporting the opti
 
 ## EMI integration
 
-The experimental plugin adds information-only entries for synchronized species and form keys. Search by species ID, form ID or observed source label. Entries use a generic knowledge-book icon, not Pokémon models, and do not represent obtainable items. EMI refreshes after a complete origin snapshot arrives using its internal reload manager. Compatibility, search behavior, favorites and reload timing require live testing. Install EMI on the client to enable this feature.
+The experimental plugin adds information-only entries for synchronized species and form keys. Search by species ID, form ID or observed source label. Entries use readable identifier-derived names, separate book icons for species and forms, and dedicated Pokémon Origin information pages. Open an entry using EMI's recipe-view action. These are not Pokémon models or obtainable items. EMI refreshes after a complete origin snapshot arrives using its internal reload manager. Compatibility, search behavior, favorites and reload timing require live testing. Install EMI on the client to enable this feature.
 
 ## Development
 

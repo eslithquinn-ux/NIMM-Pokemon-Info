@@ -15,7 +15,8 @@
 ## Phase 2: interface integration
 - [ ] Validate implemented experimental Jade entity tooltip
 - [ ] Validate experimental EMI index entries, search aliases and refresh lifecycle
-- [ ] Add Pokémon icons, friendly names and dedicated information pages
+- [ ] Validate readable names and dedicated information pages
+- [ ] Add actual Pokémon icons and localized species names
 - [ ] Pokémon Summary, PC, Pokédex integrations
 - [x] Admin lookup command
 - [ ] Configuration and translations

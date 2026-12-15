@@ -1,5 +1,6 @@
 {
   "config.jade.plugin_nimmerland_pokemon_info.origin": "Pokémon origin",
   "nimmerland_pokemon_info.species_source": "Species source: %s",
-  "nimmerland_pokemon_info.form_source": "Form source: %s"
+  "nimmerland_pokemon_info.form_source": "Form source: %s",
+  "emi.category.nimmerland_pokemon_info.pokemon_origin": "Pokémon Origin"
 }
