@@ -21,7 +21,8 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | Human-readable source labels | Implemented in 0.1.3-alpha; validation pending |
 | Server-to-client origin synchronization | Experimental in 0.1.4-alpha |
 | EMI integration | Experimental in 0.1.7-alpha |
-| Summary, PC and Pokédex integration | Planned |
+| Summary integration | Experimental in 0.1.8-alpha |
+| PC and Pokédex integration | Planned |
 
 The index reports observed definition sources, not guaranteed original authorship or active override precedence. Code-defined forms and visual asset provenance are not yet resolved.
 
@@ -77,6 +78,10 @@ The server sends bounded batches of origin labels to clients supporting the opti
 ## EMI integration
 
 The experimental plugin adds information-only entries for synchronized species and form keys. Search by species ID, form ID or observed source label. Entries use readable identifier-derived names, separate book icons for species and forms, and dedicated Pokémon Origin information pages. Open an entry using EMI's recipe-view action. Version 0.1.7-alpha attempts to render native Cobblemon Pokémon item icons using locally resolved species and form aspects, and uses translated species names. Unresolved entries retain book icons and identifier-derived names. Entries are informational, not obtainable items. Model rendering and custom form resolution require runtime validation. EMI refreshes after a complete origin snapshot arrives using its internal reload manager. Compatibility, search behavior, favorites and reload timing require live testing. Install EMI on the client to enable this feature.
+
+## Pokémon Summary
+
+Hover over the Pokémon Origin label in the upper-left corner of Cobblemon's Summary screen to see synchronized species and form sources. The overlay follows the selected Pokémon and does not replace Cobblemon widgets. It is hidden until an origin snapshot is available. Layout compatibility and runtime behavior require testing.
 
 ## Development
 

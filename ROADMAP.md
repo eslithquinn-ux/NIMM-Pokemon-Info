@@ -17,7 +17,8 @@
 - [ ] Validate experimental EMI index entries, search aliases and refresh lifecycle
 - [ ] Validate readable names and dedicated information pages
 - [ ] Validate native Cobblemon Pokémon icons and localized species names
-- [ ] Pokémon Summary, PC, Pokédex integrations
+- [ ] Validate experimental Summary origin overlay
+- [ ] PC and Pokédex integrations
 - [x] Admin lookup command
 - [ ] Configuration and translations
 
