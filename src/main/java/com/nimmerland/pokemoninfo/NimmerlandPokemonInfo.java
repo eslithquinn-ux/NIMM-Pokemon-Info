@@ -15,11 +15,16 @@ import com.mojang.logging.LogUtils;
 public final class NimmerlandPokemonInfo {
     public static final String MOD_ID = "nimmerland_pokemon_info";
 
-    public NimmerlandPokemonInfo() {
+    public NimmerlandPokemonInfo(net.neoforged.bus.api.IEventBus modBus) {
+        modBus.addListener(OriginSync::register);
+        NeoForge.EVENT_BUS.addListener(this::syncDatapack);
         NeoForge.EVENT_BUS.addListener(this::registerReload);
         NeoForge.EVENT_BUS.addListener(this::registerCommands);
         NeoForge.EVENT_BUS.addListener(this::serverStopped);
         LogUtils.getLogger().info("Nimmerland Pokémon Info runtime index enabled.");
+    }
+    private void syncDatapack(net.neoforged.neoforge.event.OnDatapackSyncEvent event) {
+        event.getRelevantPlayers().forEach(OriginSync::send);
     }
     private void registerReload(AddReloadListenerEvent event) {
         event.addListener((ResourceManagerReloadListener) OriginIndex::reload);

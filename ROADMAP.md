@@ -9,7 +9,7 @@
 - [ ] Correctly resolve `species_additions` targets, form names and aspects
 - [x] Initial conservative mod display-name resolution
 - [ ] Resolve aggregate mod packs and remaining source ambiguity
-- [ ] Server-to-client network sync and lifecycle invalidation
+- [ ] Validate implemented batched server-to-client sync and disconnect invalidation
 - [ ] Integrate with dynamic or code-defined species without false attribution
 
 ## Phase 2: interface integration

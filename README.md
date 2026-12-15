@@ -19,6 +19,7 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | Operator diagnostics | Available for testing |
 | Jade Pokémon tooltips | Experimental; compiled in 0.1.2-alpha |
 | Human-readable source labels | Implemented in 0.1.3-alpha; validation pending |
+| Server-to-client origin synchronization | Experimental in 0.1.4-alpha |
 | EMI integration | Planned |
 | Summary, PC and Pokédex integration | Planned |
 
@@ -68,6 +69,10 @@ Use the actual species namespace and form name for custom Pokémon. Unqualified 
 ## Jade integration
 
 Look at a Pokémon to see experimental species and form source lines in Jade. The provider requests server-side index results and displays Unknown when a species cannot be resolved. Form lines appear only when a matching definition was indexed. Recognized mod pack IDs are resolved to installed mod display names. File packs are labeled as datapacks; aggregate or unrecognized packs retain explicit unresolved/raw labels. The admin lookup command includes the original pack IDs. The provider can be toggled in Jade's plugin settings.
+
+## Multiplayer synchronization
+
+The server sends bounded batches of origin labels to clients supporting the optional network channel during login and datapack synchronization. The client replaces its cached index when the final batch arrives and clears it on disconnect. This cache is intended for future EMI and other client interfaces; it does not yet add an EMI UI. Network behavior and reload ordering require live testing.
 
 ## Development
 
