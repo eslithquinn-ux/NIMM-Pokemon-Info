@@ -17,7 +17,8 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | Offline archive scanner | Available |
 | Server resource-stack index | Compiled in 0.1.1-alpha; runtime testing pending |
 | Operator diagnostics | Available for testing |
-| Jade Pokémon tooltips | Experimental in 0.1.2-alpha |
+| Jade Pokémon tooltips | Experimental; compiled in 0.1.2-alpha |
+| Human-readable source labels | Implemented in 0.1.3-alpha; validation pending |
 | EMI integration | Planned |
 | Summary, PC and Pokédex integration | Planned |
 
@@ -66,7 +67,7 @@ Use the actual species namespace and form name for custom Pokémon. Unqualified 
 
 ## Jade integration
 
-Look at a Pokémon to see experimental species and form source lines in Jade. The provider requests server-side index results and displays Unknown when a species cannot be resolved. Form lines appear only when a matching definition was indexed. Raw pack identifiers are currently shown. The provider can be toggled in Jade's plugin settings.
+Look at a Pokémon to see experimental species and form source lines in Jade. The provider requests server-side index results and displays Unknown when a species cannot be resolved. Form lines appear only when a matching definition was indexed. Recognized mod pack IDs are resolved to installed mod display names. File packs are labeled as datapacks; aggregate or unrecognized packs retain explicit unresolved/raw labels. The admin lookup command includes the original pack IDs. The provider can be toggled in Jade's plugin settings.
 
 ## Development
 

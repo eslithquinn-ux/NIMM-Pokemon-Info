@@ -1,6 +1,7 @@
 package com.nimmerland.pokemoninfo.jade;
 
 import com.nimmerland.pokemoninfo.OriginIndex;
+import com.nimmerland.pokemoninfo.SourceLabels;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -33,11 +34,11 @@ public final class OriginPlugin implements IWailaPlugin {
                 Object species = pokemon.getClass().getMethod("getSpecies").invoke(pokemon);
                 String key = species.getClass().getMethod("getResourceIdentifier").invoke(species).toString();
                 var sources = OriginIndex.lookup(key);
-                data.putString("npi_species", sources.isEmpty() ? "Unknown" : String.join(" / ", sources));
+                data.putString("npi_species", SourceLabels.describe(sources));
                 Object form = pokemon.getClass().getMethod("getForm").invoke(pokemon);
                 String name = form.getClass().getMethod("getName").invoke(form).toString();
                 var formSources = OriginIndex.lookup(key + "#" + name);
-                if (!formSources.isEmpty()) data.putString("npi_form", String.join(" / ", formSources));
+                if (!formSources.isEmpty()) data.putString("npi_form", SourceLabels.describe(formSources));
             } catch (ReflectiveOperationException | RuntimeException ignored) {
                 data.putString("npi_species", "Unknown");
             }

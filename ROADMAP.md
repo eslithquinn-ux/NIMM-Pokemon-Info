@@ -1,13 +1,14 @@
 # Development roadmap
 
-**Current:** Runtime index and admin diagnostics compiled; experimental Jade provider pending validation.
+**Current:** Runtime index, admin diagnostics and Jade provider compiled; source label resolution added, live validation pending.
 
 ## Phase 1: provenance
 - [x] Inventory reference addons and datapacks for species vs additions
 - [x] Offline indexer recording candidate source archives
 - [x] Read resource stacks at reload time (precedence resolution pending)
 - [ ] Correctly resolve `species_additions` targets, form names and aspects
-- [ ] Define source classification and ambiguity rules
+- [x] Initial conservative mod display-name resolution
+- [ ] Resolve aggregate mod packs and remaining source ambiguity
 - [ ] Server-to-client network sync and lifecycle invalidation
 - [ ] Integrate with dynamic or code-defined species without false attribution
 

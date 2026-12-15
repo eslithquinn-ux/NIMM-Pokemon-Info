@@ -38,7 +38,7 @@ public final class NimmerlandPokemonInfo {
                 String key = StringArgumentType.getString(ctx,"pokemon").trim();
                 if (!key.contains(":")) key = "cobblemon:" + key;
                 var sources = OriginIndex.lookup(key);
-                String message = key + ": " + (sources.isEmpty() ? "No observed definition" : String.join(" / ", sources));
+                String message = key + ": " + (sources.isEmpty() ? "No observed definition" : SourceLabels.describe(sources) + " [pack IDs: " + String.join(" / ", sources) + "]");
                 ctx.getSource().sendSuccess(() -> Component.literal(message), false);
                 return sources.isEmpty() ? 0 : 1;
             }))));
