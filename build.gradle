@@ -40,3 +40,10 @@ tasks.named('jar', Jar) {
                    'Implementation-Version': project.version)
     }
 }
+
+repositories {
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+dependencies {
+    compileOnly 'maven.modrinth:nvQzSEkH:j3kLnyzH'
+}
