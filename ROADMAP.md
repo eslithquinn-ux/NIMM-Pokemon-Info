@@ -19,7 +19,7 @@
 - [ ] Validate native Cobblemon Pokémon icons and localized species names
 - [ ] Validate experimental Summary origin overlay
 - [ ] Validate experimental PC Shift-hover overlay
-- [ ] Pokédex integration
+- [ ] Validate experimental Pokédex origin overlay
 - [x] Admin lookup command
 - [ ] Configuration and translations
 

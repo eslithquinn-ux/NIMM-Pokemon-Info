@@ -23,7 +23,7 @@ A standalone addon developed by Nimmerland Development to help players and modpa
 | EMI integration | Experimental in 0.1.7-alpha |
 | Summary integration | Experimental in 0.1.8-alpha |
 | PC integration | Experimental in 0.1.9-alpha |
-| Pokédex integration | Planned |
+| Pokédex integration | Experimental in 0.1.10-alpha |
 
 The index reports observed definition sources, not guaranteed original authorship or active override precedence. Code-defined forms and visual asset provenance are not yet resolved.
 
@@ -87,6 +87,10 @@ Hover over the Pokémon Origin label in the upper-left corner of Cobblemon's Sum
 ## PC integration
 
 Hold Shift while hovering over an occupied box or party slot in Cobblemon's PC to view synchronized species and form sources. The overlay reads existing slot data and does not change storage or Pokémon. Ordinary hovering is unchanged. The integration uses Cobblemon 1.8.4 internal slot fields and requires runtime validation, including overlap with existing Shift tooltips.
+
+## Pokédex integration
+
+Hover over the Pokémon Origin label in the upper-left corner of the Pokédex to inspect the selected species and form definition sources. The overlay uses the selected entry's species ID and selected form's display name, with exact index matching only. It does not modify Pokédex progress or unlock entries. Layout, form matching and compatibility with discovery restrictions require runtime validation.
 
 ## Development
 
