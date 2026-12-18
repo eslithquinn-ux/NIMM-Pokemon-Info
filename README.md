@@ -1,6 +1,16 @@
-# Nimmerland Pokémon Info 0.2.0-alpha
+<div align="center">
 
-Shows which server data packs contain observed Pokémon species and form definitions. This alpha still needs [gameplay testing](TESTING.md). See the [technical audit](AUDIT_REPORT.md) for evidence and limits.
+# Nimmerland Pokémon Info
+
+See which server data packs define a Pokémon species or contribute to a specific form.
+
+`0.2.0-alpha` · `Minecraft 1.21.1` · `Cobblemon 1.8.4` · `Client + server`
+
+[**Installation**](#installation) · [**Source labels**](#what-the-sources-mean) · [**Interfaces**](#interfaces) · [**Testing**](TESTING.md) · [**Technical audit**](AUDIT_REPORT.md)
+
+</div>
+
+**Testing status** · This alpha still needs [gameplay verification](TESTING.md). The [technical audit](AUDIT_REPORT.md) explains what the source labels can establish.
 
 ## Installation
 
@@ -61,8 +71,8 @@ python3 -m unittest discover -s tools/tests -v
 python3 tools/origin_scan.py Cobblemon.jar addon.jar datapack.zip -o origin-index.json
 ```
 
-Use Java 21 and the checked-in wrapper (`gradlew.bat` on Windows). The build runs `originRegression` without starting a game and writes `build/libs/nimmerland-pokemon-info-0.2.0-alpha.jar`. [GitHub Actions](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/actions) runs on main pushes, pull requests and manual dispatch.
+Use Java 21 and the checked-in wrapper (`gradlew.bat` on Windows). The build runs `originRegression` without starting a game and writes `build/libs/nimmerland-pokemon-info-0.2.0-alpha.jar`. [GitHub Actions](https://github.com/eslithquinn-ux/NIMM-Pokemon-Info/actions) runs on main pushes, pull requests and manual dispatch.
 
 The last command is a separate offline scanner. Supply real archives in low-to-high order. It reads standard JSON, preserves observed layers, records patch targets and aspects, and exits nonzero after writing a report if errors occur. Keep archives, generated indexes and private server data out of Git.
 
-[MIT license](LICENSE) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/eslithquinn-ux/nimmerland-pokemon-info/issues)
+[MIT license](LICENSE) · [Roadmap](ROADMAP.md) · [Issues](https://github.com/eslithquinn-ux/NIMM-Pokemon-Info/issues)
